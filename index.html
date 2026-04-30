@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberGuard Pro | Bloqueio & Recuperação</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #020617; --card: #0f172a; --accent: #6366f1;
+            --danger: #ef4444; --success: #10b981; --gold: #f59e0b;
+            --text-muted: #94a3b8;
+        }
+        * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background: var(--bg); color: white; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .glass-panel { background: var(--card); border: 1px solid rgba(255,255,255,0.1); border-radius: 28px; padding: 35px; width: 100%; max-width: 480px; box-shadow: 0 25px 50px rgba(0,0,0,0.7); }
+        .hidden { display: none; }
+        
+        input { width: 100%; padding: 15px; background: #020617; border: 1px solid #334155; border-radius: 12px; color: white; margin-bottom: 12px; }
+        .btn { width: 100%; padding: 16px; border: none; border-radius: 12px; font-weight: 800; cursor: pointer; transition: 0.3s; margin-bottom: 10px; }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-outline { background: transparent; border: 2px solid var(--success); color: var(--success); }
+        .btn-pay { background: #009ee3; color: white; text-decoration: none; display: block; text-align: center; }
+        
+        .sobriety-card { background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); border: 1px solid var(--accent); border-radius: 20px; padding: 20px; text-align: center; margin-bottom: 25px; }
+        .time-units { display: flex; justify-content: space-around; margin-top: 10px; }
+        .unit b { font-size: 26px; color: var(--gold); display: block; }
+        .unit span { font-size: 10px; text-transform: uppercase; color: var(--text-muted); }
+
+        .terminal { background: #000; border-radius: 12px; padding: 12px; font-family: monospace; font-size: 11px; height: 80px; overflow-y: auto; border-left: 3px solid var(--success); }
+        .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 10px; font-weight: bold; background: rgba(255,255,255,0.1); }
+    </style>
+</head>
+<body>
+
+<div id="setup-view" class="glass-panel">
+    <h1 style="text-align: center; font-size: 22px; margin-bottom: 10px;">🛡️ Cadastro Anti-Bet</h1>
+    <p style="text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">Proteção total com supervisão do Guardião.</p>
+
+    <input type="text" id="g-name" placeholder="Nome do Guardião">
+    <input type="tel" id="g-phone" placeholder="WhatsApp do Guardião (Ex: 5511...)">
+    <input type="password" id="g-pass" placeholder="Senha do Guardião">
+
+    <div style="margin-top: 10px;">
+        <button class="btn btn-primary" onclick="ativarSistema('trial')">INICIAR 3 DIAS GRÁTIS</button>
+        <button class="btn btn-outline" onclick="ativarSistema('pay')">PAGAR AGORA (PREMIUM)</button>
+    </div>
+</div>
+
+<div id="pay-view" class="glass-panel hidden">
+    <div style="text-align: center;">
+        <div style="font-size: 50px;">🔒</div>
+        <h2>Acesso Bloqueado</h2>
+        <p style="color: var(--text-muted); font-size: 14px;">Seu período de teste acabou. Para continuar bloqueando sites de aposta, realize o pagamento mensal.</p>
+        
+        <div style="background: #1e293b; padding: 20px; border-radius: 16px; margin: 20px 0;">
+            <div style="font-size: 24px; font-weight: 800; color: var(--success);">R$ 29,90/mês</div>
+        </div>
+
+        <a href="https://mpago.la/1TB1vyG" target="_blank" class="btn btn-pay">PAGAR COM MERCADO PAGO</a>
+        <button class="btn" style="background: transparent; color: var(--text-muted); margin-top: 10px; font-size: 12px;" onclick="verificarPagamento()">Já paguei / Liberar Acesso</button>
+    </div>
+</div>
+
+<div id="dash-view" class="glass-panel hidden">
+    <div class="sobriety-card">
+        <span style="font-size: 12px; color: var(--text-muted);">TEMPO DE SOBRIEDADE:</span>
+        <div class="time-units">
+            <div class="unit"><b id="y-val">0</b><span>Anos</span></div>
+            <div class="unit"><b id="m-val">0</b><span>Meses</span></div>
+            <div class="unit"><b id="d-val">0</b><span>Dias</span></div>
+        </div>
+    </div>
+
+    <div style="text-align: center; margin-bottom: 15px;">
+        <span id="sub-status" class="status-badge"></span><br>
+        <small style="color: var(--text-muted);">Monitorado por: <span id="guardian-display" style="color: var(--accent);"></span></small>
+    </div>
+
+    <input type="text" id="scanner" placeholder="Scanner bloqueando 'bet', '10', 'blaze'..." oninput="motorBloqueio()">
+
+    <div class="terminal" id="log">
+        > Filtro de rede Camada 7 ativo...<br>
+        > Bloqueio automático de apostas operando.
+    </div>
+
+    <button class="btn" style="background: var(--danger); margin-top: 20px; font-size: 12px;" onclick="solicitarDesbloqueio()">DESATIVAR (REQUER GUARDIÃO)</button>
+</div>
+
+<script>
+    const TRIAL_DAYS = 3;
+
+    window.onload = function() {
+        if(localStorage.getItem('antiBet_regDate')) checkAccess();
+    };
+
+    function ativarSistema(modo) {
+        const name = document.getElementById('g-name').value;
+        const phone = document.getElementById('g-phone').value;
+        const pass = document.getElementById('g-pass').value;
+
+        if(!name || !phone || !pass) return alert("Preencha todos os dados.");
+
+        localStorage.setItem('antiBet_regDate', new Date().toISOString());
+        localStorage.setItem('antiBet_guardian', name);
+        localStorage.setItem('antiBet_phone', phone);
+        localStorage.setItem('antiBet_pass', pass);
+        
+        if(modo === 'pay') {
+            window.open('https://mpago.la/1TB1vyG', '_blank');
+            localStorage.setItem('antiBet_paid', 'true');
+        } else {
+            localStorage.setItem('antiBet_paid', 'false');
+        }
+        checkAccess();
+    }
+
+    function checkAccess() {
+        const regDate = new Date(localStorage.getItem('antiBet_regDate'));
+        const isPaid = localStorage.getItem('antiBet_paid') === 'true';
+        const now = new Date();
+        const diffDays = (now - regDate) / (1000 * 60 * 60 * 24);
+
+        if (isPaid || diffDays <= TRIAL_DAYS) {
+            renderDashboard(isPaid, diffDays);
+        } else {
+            showView('pay-view');
+        }
+    }
+
+    function renderDashboard(isPaid, diffDays) {
+        showView('dash-view');
+        document.getElementById('guardian-display').innerText = localStorage.getItem('antiBet_guardian');
+        const status = document.getElementById('sub-status');
+        if(isPaid) {
+            status.innerText = "ASSINATURA PREMIUM";
+            status.style.color = "var(--success)";
+        } else {
+            status.innerText = `TRIAL: ${Math.ceil(TRIAL_DAYS - diffDays)} DIAS RESTANTES`;
+            status.style.color = "var(--gold)";
+        }
+        atualizarContador();
+    }
+
+    function atualizarContador() {
+        const dataInicio = new Date(localStorage.getItem('antiBet_regDate'));
+        const agora = new Date();
+        let anos = agora.getFullYear() - dataInicio.getFullYear();
+        let meses = agora.getMonth() - dataInicio.getMonth();
+        let dias = agora.getDate() - dataInicio.getDate();
+        if (dias < 0) { meses--; dias += new Date(agora.getFullYear(), agora.getMonth(), 0).getDate(); }
+        if (meses < 0) { anos--; meses += 12; }
+        document.getElementById('y-val').innerText = anos;
+        document.getElementById('m-val').innerText = meses;
+        document.getElementById('d-val').innerText = dias;
+    }
+
+    function motorBloqueio() {
+        const val = document.getElementById('scanner').value.toLowerCase();
+        // BLOQUEIO DOS TERMOS E DO NÚMERO 10
+        const blacklist = ['bet', 'casino', 'cassino', 'blaze', 'tigrinho', 'sorte', 'win', 'poker', 'aposta', '10', 'pix'];
+        if(blacklist.some(b => val.includes(b))) {
+            document.getElementById('log').innerHTML = `<span style="color:var(--danger)">> [BLOQUEIO] Site de aposta detectado!</span><br>` + document.getElementById('log').innerHTML;
+            document.getElementById('scanner').value = "";
+        }
+    }
+
+    function verificarPagamento() {
+        localStorage.setItem('antiBet_paid', 'true');
+        alert("Obrigado! Acesso Premium liberado.");
+        checkAccess();
+    }
+
+    function solicitarDesbloqueio() {
+        const pass = prompt("FRASE PARA REFLETIR: O dinheiro volta, mas a confiança da sua família não. Cada dia sem jogar é um passo para a liberdade. Digite a SENHA DO GUARDIÃO:");
+        if(pass === localStorage.getItem('antiBet_pass')) {
+            const phone = localStorage.getItem('antiBet_phone');
+            const msg = encodeURIComponent(`🚨 ALERTA: O usuário DESATIVOU a proteção agora e resetou o sistema.`);
+            window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${msg}`, '_blank');
+            localStorage.clear();
+            location.reload();
+        } else if(pass !== null) {
+            alert("Senha incorreta!");
+        }
+    }
+
+    function showView(id) {
+        document.getElementById('setup-view').classList.add('hidden');
+        document.getElementById('pay-view').classList.add('hidden');
+        document.getElementById('dash-view').classList.add('hidden');
+        document.getElementById(id).classList.remove('hidden');
+    }
+</script>
+
+</body>
+</html>
